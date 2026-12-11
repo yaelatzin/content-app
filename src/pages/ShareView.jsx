@@ -94,7 +94,7 @@ export default function ShareView() {
           </div>
         )}
 		
-		{        {project.video_url && (
+        {project.video_url && (
           <div style={{ borderTop: '1px solid var(--border)', marginTop: '14px', paddingTop: '14px' }}>
             <p style={{ fontSize: '11px', color: 'var(--text3)', marginBottom: '10px', fontFamily: 'DM Mono, monospace' }}>VIDEO</p>
             <a
