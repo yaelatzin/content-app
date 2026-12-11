@@ -33,10 +33,8 @@ export default function ShareView() {
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   if (!uuidRegex.test(id)) { setError('Link inválido.'); return }
 
-  publicSupabase
-    .from('projects')
-    .select('id, title, description, status, started, due, script, video_url')
-    .eq('id', id)
+    publicSupabase
+    .rpc('get_shared_project', { p_id: id })
     .maybeSingle()
     .then(({ data, error }) => {
       if (error) { setError('Error al cargar la idea.'); return }
@@ -96,41 +94,41 @@ export default function ShareView() {
           </div>
         )}
 		
-		{project.video_url && (
-		  <div style={{ borderTop: '1px solid var(--border)', marginTop: '14px', paddingTop: '14px' }}>
-			<p style={{ fontSize: '11px', color: 'var(--text3)', marginBottom: '10px', fontFamily: 'DM Mono, monospace' }}>VIDEO</p>
-			
-			  href={project.video_url}
-			  target="_blank"
-			  rel="noopener noreferrer"
-			  style={{
-				display: 'flex', alignItems: 'center', justifyContent: 'center',
-				gap: '10px', padding: '20px',
-				background: 'var(--accent-bg)',
-				border: '1px solid var(--accent-border)',
-				borderRadius: '12px', textDecoration: 'none',
-				color: 'var(--accent)', fontSize: '14px',
-				fontFamily: 'Montserrat, sans-serif', fontWeight: 600,
-			  }}
-			>
-			  📹 Ver video
-			</a>
-			
-			  href={project.video_url}
-			  download
-			  style={{
-				display: 'flex', alignItems: 'center', justifyContent: 'center',
-				gap: '10px', padding: '12px', marginTop: '8px',
-				border: '1px solid var(--border2)',
-				borderRadius: '12px', textDecoration: 'none',
-				color: 'var(--text2)', fontSize: '13px',
-				fontFamily: 'Montserrat, sans-serif',
-			  }}
-			>
-			  ↓ Descargar video
-			</a>
-		  </div>
-		)}
+		{        {project.video_url && (
+          <div style={{ borderTop: '1px solid var(--border)', marginTop: '14px', paddingTop: '14px' }}>
+            <p style={{ fontSize: '11px', color: 'var(--text3)', marginBottom: '10px', fontFamily: 'DM Mono, monospace' }}>VIDEO</p>
+            <a
+              href={project.video_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                gap: '10px', padding: '20px',
+                background: 'var(--accent-bg)',
+                border: '1px solid var(--accent-border)',
+                borderRadius: '12px', textDecoration: 'none',
+                color: 'var(--accent)', fontSize: '14px',
+                fontFamily: 'Montserrat, sans-serif', fontWeight: 600,
+              }}
+            >
+              📹 Ver video
+            </a>
+            <a
+              href={project.video_url}
+              download
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                gap: '10px', padding: '12px', marginTop: '8px',
+                border: '1px solid var(--border2)',
+                borderRadius: '12px', textDecoration: 'none',
+                color: 'var(--text2)', fontSize: '13px',
+                fontFamily: 'Montserrat, sans-serif',
+              }}
+            >
+              ↓ Descargar video
+            </a>
+          </div>
+        )}
 		
       </div>
 
