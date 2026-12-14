@@ -120,10 +120,15 @@ export default function ProjectsView({ projects, workstreams, onRefresh, toast }
 		{workstreams.length > 0 && (
   <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', marginBottom: '16px', paddingBottom: '4px' }}>
     {[
-      { id: 'all', name: 'Todos los workstreams' },
-      ...workstreams.map(w => ({ id: w.id, name: w.name })),
-      ...(projects.some(p => !p.workstream_id) ? [{ id: 'none', name: 'Sin workstream' }] : []),
-    ].map(w => {
+  ...[...workstreams]
+    .sort((a, b) =>
+      projects.filter(p => p.workstream_id === b.id).length -
+      projects.filter(p => p.workstream_id === a.id).length
+    )
+    .map(w => ({ id: w.id, name: w.name })),
+  ...(projects.some(p => !p.workstream_id) ? [{ id: 'none', name: 'Sin workstream' }] : []),
+  { id: 'all', name: 'Todos los workstreams' },
+].map(w => {
       const count = w.id === 'all'
         ? projects.length
         : w.id === 'none'
