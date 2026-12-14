@@ -41,16 +41,19 @@ export default function ProjectsView({ projects, workstreams, onRefresh, toast }
   const [filter, setFilter] = useState('all')
   const [expanded, setExpanded] = useState(null)
   const [modal, setModal] = useState(null)
+  const [wsFilter, setWsFilter] = useState('all')
   const [detail, setDetail] = useState(null)
 
   const filtered = useMemo(() => {
-    const list = filter === 'all' ? projects : projects.filter(p => p.status === filter)
+  let list = filter === 'all' ? projects : projects.filter(p => p.status === filter)
+  if (wsFilter === 'none') list = list.filter(p => !p.workstream_id)
+  else if (wsFilter !== 'all') list = list.filter(p => p.workstream_id === wsFilter)
     return [...list].sort((a, b) => {
       const orderDiff = (STATUS_ORDER[a.status] ?? 4) - (STATUS_ORDER[b.status] ?? 4)
       if (orderDiff !== 0) return orderDiff
       return new Date(b.created_at) - new Date(a.created_at)
     })
-  }, [projects, filter])
+  }, [projects, filter, wsFilter])
 
   async function handleSave(form) {
     const payload = {
@@ -113,6 +116,35 @@ export default function ProjectsView({ projects, workstreams, onRefresh, toast }
           }}>{f.label}</button>
         ))}
       </div>
+
+		{workstreams.length > 0 && (
+  <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', marginBottom: '16px', paddingBottom: '4px' }}>
+    {[
+      { id: 'all', name: 'Todos los workstreams' },
+      ...workstreams.map(w => ({ id: w.id, name: w.name })),
+      ...(projects.some(p => !p.workstream_id) ? [{ id: 'none', name: 'Sin workstream' }] : []),
+    ].map(w => {
+      const count = w.id === 'all'
+        ? projects.length
+        : w.id === 'none'
+          ? projects.filter(p => !p.workstream_id).length
+          : projects.filter(p => p.workstream_id === w.id).length
+      const active = wsFilter === w.id
+      return (
+        <button key={w.id} onClick={() => setWsFilter(w.id)} style={{
+          flexShrink: 0, padding: '6px 14px', borderRadius: '20px',
+          border: active ? '1px solid var(--accent)' : '1px solid var(--border2)',
+          background: active ? 'var(--accent-bg)' : 'transparent',
+          color: active ? 'var(--accent)' : 'var(--text2)',
+          fontFamily: 'Montserrat, sans-serif', fontSize: '12px',
+          fontWeight: active ? 700 : 400, cursor: 'pointer'
+        }}>
+          {w.name} · {count}
+        </button>
+      )
+    })}
+  </div>
+)}
 
       {filtered.length === 0
         ? <div className="empty-state">No hay proyectos aquí</div>
