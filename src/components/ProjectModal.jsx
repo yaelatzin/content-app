@@ -1,51 +1,76 @@
 import { useState, useEffect } from 'react'
 
 const STATUS_OPTIONS = ['No empezado', 'En guión', 'Grabado', 'En edición', 'Publicado']
-const DRAFT_KEY = 'project_modal_draft'
+const STORE = 'creadero_drafts'
+
+/* ---------- Borradores (se guardan en este dispositivo) ---------- */
+function readAll() {
+  try { return JSON.parse(localStorage.getItem(STORE) || '{}') || {} } catch { return {} }
+}
+function writeAll(all) {
+  try { localStorage.setItem(STORE, JSON.stringify(all)) } catch {}
+}
+function saveDraft(key, form) {
+  const all = readAll()
+  all[key] = { form, open: true, savedAt: Date.now() }
+  writeAll(all)
+}
+function removeDraft(key) {
+  const all = readAll()
+  if (key in all) { delete all[key]; writeAll(all) }
+}
+function setDraftOpen(key, open) {
+  const all = readAll()
+  if (all[key]) { all[key].open = open; writeAll(all) }
+}
+
+// Lo usa ProjectsView para reabrir el formulario si la página se recargó
+export function findOpenDraftKey() {
+  const open = Object.entries(readAll()).filter(([, d]) => d && d.open)
+  if (!open.length) return null
+  open.sort((a, b) => (b[1].savedAt || 0) - (a[1].savedAt || 0))
+  return open[0][0]
+}
+
+function buildBase(project) {
+  const empty = {
+    title: '', description: '', workstream_id: '',
+    started: new Date().toISOString().split('T')[0],
+    due: '', status: 'No empezado', completed: '', script: '',
+    video_type: 'Orgánico', monto: '',
+  }
+  if (!project?.id) return empty
+  return {
+    ...empty,
+    ...project,
+    description: project.description || '',
+    workstream_id: project.workstream_id || '',
+    due: project.due || '',
+    completed: project.completed || '',
+    script: project.script || '',
+    video_type: project.video_type || 'Orgánico',
+    monto: project.monto ?? '',
+  }
+}
 
 export default function ProjectModal({ project, workstreams, onSave, onClose }) {
   const isEdit = !!project?.id
+  const draftKey = isEdit ? project.id : 'new'
 
-  const [form, setForm] = useState(() => {
-    if (isEdit) return {
-      title: '',
-      description: '',
-      workstream_id: '',
-      started: new Date().toISOString().split('T')[0],
-      due: '',
-      status: 'No empezado',
-      completed: '',
-      script: '',
-      video_type: 'Orgánico',
-      monto: '',
-      ...project,
-      completed: project?.completed || '',
-      script: project?.script || '',
-      video_type: project?.video_type || 'Orgánico',
-      monto: project?.monto || '',
-    }
-    const saved = localStorage.getItem(DRAFT_KEY)
-    if (saved) { try { return JSON.parse(saved) } catch {} }
-    return {
-      title: '',
-      description: '',
-      workstream_id: '',
-      started: new Date().toISOString().split('T')[0],
-      due: '',
-      status: 'No empezado',
-      completed: '',
-      script: '',
-      video_type: 'Orgánico',
-      monto: '',
-    }
-  })
-
+  const [base] = useState(() => buildBase(project))
+  const [draft] = useState(() => readAll()[draftKey]?.form || null)
+  const [form, setForm] = useState(() => (draft ? { ...base, ...draft } : base))
+  const [recovered, setRecovered] = useState(!!draft)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
+  const isDirty = JSON.stringify(form) !== JSON.stringify(base)
+
+  // Autoguardado: cada cambio se guarda al instante
   useEffect(() => {
-    if (!isEdit) localStorage.setItem(DRAFT_KEY, JSON.stringify(form))
-  }, [form, isEdit])
+    if (isDirty) saveDraft(draftKey, form)
+    else removeDraft(draftKey)
+  }, [form, isDirty, draftKey])
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
 
@@ -55,7 +80,7 @@ export default function ProjectModal({ project, workstreams, onSave, onClose }) 
     setLoading(true); setError('')
     try {
       await onSave(form)
-      localStorage.removeItem(DRAFT_KEY)
+      removeDraft(draftKey)
       onClose()
     } catch (err) {
       setError(err.message)
@@ -64,21 +89,56 @@ export default function ProjectModal({ project, workstreams, onSave, onClose }) 
     }
   }
 
-  function handleClose() {
-    localStorage.removeItem(DRAFT_KEY)
+  // La X cierra pero CONSERVA el borrador
+  function handleMinimize() {
+    setDraftOpen(draftKey, false)
     onClose()
   }
 
+  // Cancelar descarta, pero pide confirmación si hay cambios
+  function handleCancel() {
+    if (isDirty && !window.confirm('¿Descartar lo que escribiste? No se puede deshacer.')) return
+    removeDraft(draftKey)
+    onClose()
+  }
+
+  function discardDraft() {
+    const msg = isEdit
+      ? '¿Descartar el borrador y volver a la versión guardada?'
+      : '¿Descartar el borrador y empezar de cero?'
+    if (!window.confirm(msg)) return
+    removeDraft(draftKey)
+    setForm(base)
+    setRecovered(false)
+  }
+
   return (
-    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && handleClose()}>
+    // Sin onClick en el fondo: hacer clic afuera ya no cierra ni borra nada
+    <div className="modal-overlay">
       <div className="modal">
         <div className="modal-title">
           {isEdit ? 'Editar proyecto' : 'Nuevo proyecto'}
-          <button className="modal-close" onClick={handleClose}>×</button>
+          <button className="modal-close" onClick={handleMinimize} title="Cerrar (se guarda el borrador)">×</button>
         </div>
 
         <form onSubmit={handleSubmit}>
           {error && <div className="error-msg">{error}</div>}
+
+          {recovered && (
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
+              padding: '10px 14px', borderRadius: '8px', marginBottom: '14px',
+              background: 'var(--accent-bg)', border: '1px solid var(--accent-border)',
+              fontSize: '12px', color: 'var(--accent)'
+            }}>
+              <span>Recuperamos tu borrador sin guardar.</span>
+              <button type="button" onClick={discardDraft} style={{
+                background: 'none', border: 'none', color: 'var(--text2)',
+                textDecoration: 'underline', cursor: 'pointer', flexShrink: 0,
+                fontSize: '12px', fontFamily: 'Montserrat, sans-serif'
+              }}>Descartar</button>
+            </div>
+          )}
 
           <div className="form-group">
             <label className="form-label">Nombre *</label>
@@ -162,7 +222,7 @@ export default function ProjectModal({ project, workstreams, onSave, onClose }) 
           </div>
 
           <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
-            <button type="button" className="btn btn-ghost btn-full" onClick={handleClose}>Cancelar</button>
+            <button type="button" className="btn btn-ghost btn-full" onClick={handleCancel}>Cancelar</button>
             <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
               {loading
                 ? <span className="spinner" style={{ width: 16, height: 16 }} />

@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
-import ProjectModal from '../components/ProjectModal'
+import ProjectModal, { findOpenDraftKey } from '../components/ProjectModal'
 import ProjectDetail from './ProjectDetail'
 
 const FILTERS = [
@@ -40,7 +40,12 @@ export default function ProjectsView({ projects, workstreams, onRefresh, toast }
   const { user } = useAuth()
   const [filter, setFilter] = useState('all')
   const [expanded, setExpanded] = useState(null)
-  const [modal, setModal] = useState(null)
+  const [modal, setModal] = useState(() => {
+  const key = findOpenDraftKey()
+  if (!key) return null
+  if (key === 'new') return 'new'
+  return projects.find(p => p.id === key) || null
+})
   const [wsFilter, setWsFilter] = useState('all')
   const [detail, setDetail] = useState(null)
 

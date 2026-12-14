@@ -23,6 +23,9 @@ function AppContent() {
   const [dataLoading, setDataLoading] = useState(false)
   const [pullY, setPullY] = useState(0)
   const [pulling, setPulling] = useState(false)
+  const [loadedOnce, setLoadedOnce] = useState(false)
+  const [pullRefreshing, setPullRefreshing] = useState(false)
+  const ignorePull = useRef(false)
 
   const touchStartY = useRef(0)
   const hasFetched = useRef(false)
@@ -39,6 +42,7 @@ function AppContent() {
     if (tRes.data) setTasks(tRes.data)
     if (wRes.data) setWorkstreams(wRes.data)
     setDataLoading(false)
+	setLoadedOnce(true)
   }, [user])
 
   useEffect(() => {
@@ -69,17 +73,21 @@ function AppContent() {
 
   useEffect(() => {
     const onTouchStart = e => {
-      if (window.scrollY === 0) touchStartY.current = e.touches[0].clientY
-    }
-    const onTouchMove = e => {
-      if (window.scrollY !== 0) return
-      const dy = e.touches[0].clientY - touchStartY.current
-      if (dy > 0 && dy < 100) { setPullY(dy); setPulling(true) }
-    }
-    const onTouchEnd = () => {
-      if (pullY > 60) fetchAll()
-      setPullY(0); setPulling(false)
-    }
+  ignorePull.current = !!e.target.closest('.modal-overlay, textarea, input, select, [style*="position: fixed"]')
+  if (window.scrollY === 0 && !ignorePull.current) touchStartY.current = e.touches[0].clientY
+}
+const onTouchMove = e => {
+  if (ignorePull.current || window.scrollY !== 0) return
+  const dy = e.touches[0].clientY - touchStartY.current
+  if (dy > 0 && dy < 100) { setPullY(dy); setPulling(true) }
+}
+const onTouchEnd = () => {
+  if (pullY > 60) {
+    setPullRefreshing(true)
+    fetchAll().finally(() => setPullRefreshing(false))
+  }
+  setPullY(0); setPulling(false)
+}
     window.addEventListener('touchstart', onTouchStart)
     window.addEventListener('touchmove', onTouchMove)
     window.addEventListener('touchend', onTouchEnd)
@@ -98,7 +106,7 @@ function AppContent() {
     return <ShareView />
   }
 
-  if (authLoading || dataLoading) {
+  if (authLoading || (dataLoading && !loadedOnce) || pullRefreshing) {
     return (
       <div style={{
         position: 'fixed', inset: 0, zIndex: 9999,
@@ -157,7 +165,7 @@ function AppContent() {
         </div>
       )}
 
-      {!dataLoading && (
+      {loadedOnce && (
         <>
           {view === 'dashboard' && <DashboardView projects={projects} setView={setView} />}
           {view === 'projects' && <ProjectsView projects={projects} workstreams={workstreams} onRefresh={fetchAll} toast={toast} />}
