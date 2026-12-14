@@ -6,7 +6,6 @@ import ProfileEdit from '../pages/ProfileEdit'
 import { useToast } from '../hooks/useToast'
 
 const VIEWS = [
-  { id: 'dashboard',   label: 'Dashboard' },
   { id: 'projects',    label: 'Proyectos' },
   { id: 'tasks',       label: 'Tareas' },
   { id: 'workstreams', label: 'Workstreams' },
