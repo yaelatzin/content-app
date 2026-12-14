@@ -244,3 +244,44 @@ body.light {
 
 .pill-grabado  { background: rgba(139,92,246,0.12); color: #a78bfa; }
 .pill-edicion  { background: rgba(236,72,153,0.12);  color: #f472b6; }
+
+/* ===== DESKTOP (pantallas de 900px o más) ===== */
+@media (min-width: 900px) {
+
+  /* Vistas principales (Dashboard, Proyectos, Tareas, Workstreams):
+     más anchas y con las tarjetas en cuadrícula */
+  [style*="max-width: 480px"][style*="padding: 20px"] {
+    max-width: 1100px !important;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px 16px;
+    align-items: start;
+  }
+
+  /* Títulos, filtros y secciones ocupan todo el ancho */
+  [style*="max-width: 480px"][style*="padding: 20px"] > * {
+    grid-column: 1 / -1;
+  }
+
+  /* Las tarjetas sí se acomodan en columnas */
+  [style*="max-width: 480px"][style*="padding: 20px"] > .card {
+    grid-column: auto;
+    margin-bottom: 0 !important;
+  }
+
+  /* Detalle de proyecto y vista compartida: ancho cómodo para leer */
+  [style*="max-width: 480px"][style*="width: 100%"],
+  [style*="max-width: 480px"][style*="padding: 24px"] {
+    max-width: 720px !important;
+  }
+
+  /* Formularios (nuevo proyecto, etc.): ventana centrada en vez de pegada abajo */
+  .modal-overlay {
+    align-items: center;
+  }
+  .modal {
+    border-radius: 20px;
+    max-width: 560px;
+    padding-bottom: 28px;
+  }
+}
